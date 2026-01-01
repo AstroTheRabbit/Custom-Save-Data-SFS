@@ -14,23 +14,11 @@ namespace CustomSaveData
         /// </summary>
         internal Dictionary<string, JToken> customData = new Dictionary<string, JToken>();
 
-        internal static readonly string[] ExcludeFiles = new string[]
-        {
-            ".DS_Store",
-            "Achievements.txt",
-            "Branches.txt",
-            "Challenges.txt",
-            "Rockets.txt",
-            "Version.txt",
-            "WorldState.txt",
-        };
-
         public CustomWorldSave(WorldSave save) : base(save.version, save.career, save.astronauts, save.state, save.rockets, save.branches, save.completeLogs, save.completeChallenges) {}
 
         public void AddCustomData(string fileName, object data)
         {
-            if (!ExcludeFiles.Contains(fileName))
-                customData.Add(fileName, JToken.FromObject(data, Main.jsonSerializer));
+            customData.Add(fileName, JToken.FromObject(data, Main.jsonSerializer));
         }
 
         public void RemoveCustomData(string fileName)

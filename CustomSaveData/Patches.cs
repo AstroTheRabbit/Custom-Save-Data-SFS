@@ -13,6 +13,7 @@ using SFS.Builds;
 using SFS.WorldBase;
 using SFS.Translations;
 using SFS.Parsers.Json;
+using System.IO;
 
 namespace CustomSaveData
 {
@@ -22,9 +23,9 @@ namespace CustomSaveData
         /// Invokes the blueprint helper's `OnSave` event when a blueprint is created.
         /// </summary>
         [HarmonyPatch(typeof(BuildState), nameof(BuildState.GetBlueprint))]
-        static class BuildState_GetBlueprint
+        public static class BuildState_GetBlueprint
         {
-            static void Postfix(ref Blueprint __result)
+            public static void Postfix(ref Blueprint __result)
             {
                 CustomBlueprint res = new CustomBlueprint(__result);
                 Main.BlueprintHelper.Invoke_OnSave(res);
@@ -36,18 +37,18 @@ namespace CustomSaveData
         /// Converts vanilla blueprints into custom blueprints when they are loaded.
         /// </summary>
         [HarmonyPatch(typeof(Blueprint), nameof(Blueprint.TryLoad))]
-        static class Blueprint_TryLoad
+        public static class Blueprint_TryLoad
         {
-            static bool Prefix(FolderPath path, I_MsgLogger errorLogger, ref Blueprint blueprint, out bool __result)
+            public static bool Prefix(IFolder path, I_MsgLogger errorLogger, ref Blueprint blueprint, out bool __result)
             {
-                if (path.FolderExists() && JsonWrapper.TryLoadJson(path.ExtendToFile("Blueprint.txt"), out CustomBlueprint customBlueprint))
+                if (path.Exists() && JsonWrapper.TryLoadJson(path.GetFile("Blueprint.txt"), out CustomBlueprint customBlueprint))
                 {
                     blueprint = customBlueprint;
                     __result = true;
                 }
                 else
                 {
-                    errorLogger.Log(Loc.main.Load_Failed.InjectField(Loc.main.Blueprint, "filetype").Inject(path, "filepath"));
+                    errorLogger.Log(Loc.main.Load_Failed.InjectField(Loc.main.Blueprint, "filetype").Inject(path.Path, "filepath"));
                     blueprint = null;
                     __result = false;
                 }
@@ -59,9 +60,9 @@ namespace CustomSaveData
         /// Invokes the blueprint helper's `OnLoad` event when a blueprint is loaded.
         /// </summary>
         [HarmonyPatch(typeof(BuildState), nameof(BuildState.LoadBlueprint))]
-        static class BuildState_LoadBlueprint
+        public static class BuildState_LoadBlueprint
         {
-            static void Postfix(Blueprint blueprint)
+            public static void Postfix(Blueprint blueprint)
             {
                 Main.BlueprintHelper.Invoke_OnLoad(blueprint as CustomBlueprint);
             }
@@ -71,9 +72,9 @@ namespace CustomSaveData
         /// Invokes the blueprint helper's `OnLaunch` event when a blueprint is launched.
         /// </summary>
         [HarmonyPatch(typeof(RocketManager), nameof(RocketManager.SpawnBlueprint))]
-        static class RocketManager_SpawnBlueprint
+        public static class RocketManager_SpawnBlueprint
         {
-            static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 List<CodeInstruction> codes = instructions.ToList();
                 for (int i = 0; i < codes.Count; i++)
@@ -108,9 +109,9 @@ namespace CustomSaveData
         /// Invokes the rocket save helper's `OnLoad` event when a rocket save is loaded.
         /// </summary>
         [HarmonyPatch(typeof(RocketManager), nameof(RocketManager.LoadRocket))]
-        static class RocketManager_LoadRocket
+        public static class RocketManager_LoadRocket
         {
-            static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 List<CodeInstruction> codes = instructions.ToList();
                 for (int i = 0; i < codes.Count; i++)
@@ -144,17 +145,17 @@ namespace CustomSaveData
         /// Invokes the rocket save helper's `OnSave` event when a rocket save is saved.
         /// </summary>
         [HarmonyPatch]
-        static class GameManager_CreateWorldSave_RocketSave
+        public static class GameManager_CreateWorldSave_RocketSave
         {
-            static MethodBase TargetMethod()
+            public static MethodBase TargetMethod()
             {
                 // * This patch is specifically targetting `(Rocket rocket) => new RocketSave(rocket)` of `GameManager.CreateWorldSave`.
                 // ? Patching a compiler-generated method: https://github.com/pardeike/Harmony/issues/536
                 Type type = AccessTools.FirstInner(typeof(GameManager), t => t.Name == "<>c");
-                return AccessTools.FirstMethod(type, m => m.Name.Contains("b__24_0"));
+                return AccessTools.FirstMethod(type, m => m.Name.Contains("b__25_0"));
             }
 
-            static void Postfix(Rocket rocket, ref RocketSave __result)
+            public static void Postfix(Rocket rocket, ref RocketSave __result)
             {
                 CustomRocketSave save = new CustomRocketSave(__result);
                 Main.RocketSaveHelper.Invoke_OnSave(save, rocket);
@@ -167,9 +168,9 @@ namespace CustomSaveData
         /// Also loads saved custom data into the custom world save.
         /// </summary>
         [HarmonyPatch(typeof(WorldSave), nameof(WorldSave.TryLoad))]
-        static class WorldSave_TryLoad
+        public static class WorldSave_TryLoad
         {
-            static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 List<CodeInstruction> codes = instructions.ToList();
                 for (int i = 0; i < codes.Count; i++)
@@ -186,14 +187,18 @@ namespace CustomSaveData
                 return codes;
             }
 
-            static void Postfix(FolderPath path, bool loadRocketsAndBranches, I_MsgLogger logger, ref WorldSave worldSave)
+            public static void Postfix(IFolder path, ref WorldSave worldSave)
             {
+                path = path.GetFolder("Custom Save Data");
                 CustomWorldSave save = new CustomWorldSave(worldSave);
-                foreach (BasePath child in path.EnumerateContents())
+                if (path.Exists())
                 {
-                    if (child is FilePath file && !CustomWorldSave.ExcludeFiles.Contains(file.FileName) && JsonWrapper.TryLoadJson(file, out JToken json))
+                    foreach (IFile child in path.GetFiles())
                     {
-                        save.customData.Add(file.FileName, json);
+                        if (JsonWrapper.TryLoadJson(child, out JToken json))
+                        {
+                            save.customData.Add(child.Name, json);
+                        }
                     }
                 }
                 worldSave = save;
@@ -204,7 +209,7 @@ namespace CustomSaveData
         /// Invokes the world save helper's `OnEmpty` event when an empty save is created.
         /// </summary>
         [HarmonyPatch(typeof(WorldSave), nameof(WorldSave.CreateEmptyQuicksave))]
-        public class WorldSave_CreateEmptyQuicksave
+        public static class WorldSave_CreateEmptyQuicksave
         {
             public static void Postfix(ref WorldSave __result)
             {
@@ -218,14 +223,22 @@ namespace CustomSaveData
         /// Invokes the world save helper's `OnSave` event when a world save is created, and saves the world save's custom data to their respective files.
         /// </summary>
         [HarmonyPatch(typeof(WorldSave), nameof(WorldSave.Save))]
-        public class WorldSave_Save
+        public static class WorldSave_Save
         {
-            public static void Postfix(FolderPath path, WorldSave worldSave)
+            public static void Postfix(IFolder path, WorldSave worldSave)
             {
+                path = path.GetFolder("Custom Save Data");
+                if (path.Exists())
+                {
+                    // * Delete any old custom save files if over-writing a previous world save.
+                    path.Delete();
+                }
+                path.Create();
+                
                 CustomWorldSave save = worldSave as CustomWorldSave;
                 foreach (KeyValuePair<string, JToken> kvp in save.customData)
                 {
-                    FilePath fullPath = path.ExtendToFile(kvp.Key);
+                    IFile fullPath = path.GetFile(kvp.Key);
                     JsonWrapper.SaveAsJson(fullPath, kvp.Value, false);
                 }
             }
@@ -235,7 +248,7 @@ namespace CustomSaveData
         /// Invokes the world save helper's `OnLoad` event when a world save is loaded.
         /// </summary>
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.LoadSave))]
-        public class GameManager_LoadSave
+        public static class GameManager_LoadSave
         {
             public static void Postfix(WorldSave save)
             {
@@ -244,7 +257,7 @@ namespace CustomSaveData
         }
 
         [HarmonyPatch(typeof(SavingCache), nameof(SavingCache.GetCopy), typeof(WorldSave))]
-        public class SavingCache_GetCopy
+        public static class SavingCache_GetCopy
         {
             public static void Postfix(WorldSave a, ref WorldSave __result)
             {
@@ -256,7 +269,7 @@ namespace CustomSaveData
         }
 
         [HarmonyPatch(typeof(GameManager), "CreateWorldSave")]
-        public class GameManager_CreateWorldSave_WorldSave
+        public static class GameManager_CreateWorldSave_WorldSave
         {
             public static void Postfix(ref WorldSave __result)
             {

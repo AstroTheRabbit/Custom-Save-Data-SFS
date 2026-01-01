@@ -12,7 +12,7 @@ namespace CustomSaveData
         public override string DisplayName => "Custom Save Data";
         public override string Author => "Astro The Rabbit";
         public override string MinimumGameVersionNecessary => "1.5.10.2";
-        public override string ModVersion => "1.1";
+        public override string ModVersion => "1.2";
         public override string Description => "A helper mod for saving and loading custom data to blueprints, rockets, and world saves.";
 
         internal static JsonSerializer jsonSerializer = new JsonSerializer()
