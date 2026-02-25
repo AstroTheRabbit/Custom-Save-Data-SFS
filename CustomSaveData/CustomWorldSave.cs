@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
-using SFS.World;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System.Linq;
+using SFS.World;
+using UnityEngine;
 
 namespace CustomSaveData
 {
@@ -12,25 +12,26 @@ namespace CustomSaveData
         /// <summary>
         /// The custom data of a <c>CustomWorldSave</c>. Do not access directly; use <c>CustomWorldSave.AddCustomData</c> and <c>CustomWorldSave.GetCustomData</c> instead.
         /// </summary>
-        internal Dictionary<string, JToken> customData = new Dictionary<string, JToken>();
+        [JsonProperty("customData")]
+        internal Dictionary<string, JToken> CustomData = new Dictionary<string, JToken>();
 
         public CustomWorldSave(WorldSave save) : base(save.version, save.career, save.astronauts, save.state, save.rockets, save.branches, save.completeLogs, save.completeChallenges) {}
 
         public void AddCustomData(string fileName, object data)
         {
-            customData.Add(fileName, JToken.FromObject(data, Main.jsonSerializer));
+            CustomData.Add(fileName, JToken.FromObject(data, Entrypoint.JsonSerializer));
         }
 
         public void RemoveCustomData(string fileName)
         {
-            customData.Remove(fileName);
+            CustomData.Remove(fileName);
         }
 
-        public bool GetCustomData<D>(string fileName, out D data)
+        public bool GetCustomData<TD>(string fileName, out TD data)
         {
-            if (customData.TryGetValue(fileName, out JToken token))
+            if (CustomData.TryGetValue(fileName, out JToken token))
             {
-                if (token.ToObject<D>() is D typedData)
+                if (token.ToObject<TD>() is TD typedData)
                 {
                     data = typedData;
                     return true;

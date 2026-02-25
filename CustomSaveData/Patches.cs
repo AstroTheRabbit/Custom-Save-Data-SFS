@@ -1,19 +1,20 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Collections.Generic;
-using Newtonsoft.Json.Linq;
 using HarmonyLib;
+using Newtonsoft.Json.Linq;
 using SFS;
-using SFS.IO;
-using SFS.Stats;
-using SFS.World;
 using SFS.Builds;
-using SFS.WorldBase;
-using SFS.Translations;
 using SFS.Parsers.Json;
-using System.IO;
+using SFS.Stats;
+using SFS.Translations;
+using SFS.World;
+using SFS.WorldBase;
+
+// ReSharper disable InconsistentNaming
 
 namespace CustomSaveData
 {
@@ -28,7 +29,7 @@ namespace CustomSaveData
             public static void Postfix(ref Blueprint __result)
             {
                 CustomBlueprint res = new CustomBlueprint(__result);
-                Main.BlueprintHelper.Invoke_OnSave(res);
+                Entrypoint.BlueprintHelper.Invoke_OnSave(res);
                 __result = res;
             }
         }
@@ -64,7 +65,7 @@ namespace CustomSaveData
         {
             public static void Postfix(Blueprint blueprint)
             {
-                Main.BlueprintHelper.Invoke_OnLoad(blueprint as CustomBlueprint);
+                Entrypoint.BlueprintHelper.Invoke_OnLoad(blueprint as CustomBlueprint);
             }
         }
 
@@ -84,10 +85,10 @@ namespace CustomSaveData
                         codes.InsertRange
                         (
                             i,
-                            new CodeInstruction[]
+                            new[]
                             {
                                 // Load `Main.BlueprintHelper`.
-                                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(Main), nameof(Main.BlueprintHelper))),
+                                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(Entrypoint), nameof(Entrypoint.BlueprintHelper))),
                                 // Load `Blueprint`.
                                 new CodeInstruction(OpCodes.Ldarg_0),
                                 // Load `Rocket[]`.
@@ -122,10 +123,10 @@ namespace CustomSaveData
                         codes.InsertRange
                         (
                             i + 1,
-                            new CodeInstruction[]
+                            new[]
                             {
                                 // Load `Main.RocketSaveHelper`.
-                                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(Main), nameof(Main.RocketSaveHelper))),
+                                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(Entrypoint), nameof(Entrypoint.RocketSaveHelper))),
                                 // Load `RocketSave`.
                                 new CodeInstruction(OpCodes.Ldarg_0),
                                 // Load `Rocket`.
@@ -158,7 +159,7 @@ namespace CustomSaveData
             public static void Postfix(Rocket rocket, ref RocketSave __result)
             {
                 CustomRocketSave save = new CustomRocketSave(__result);
-                Main.RocketSaveHelper.Invoke_OnSave(save, rocket);
+                Entrypoint.RocketSaveHelper.Invoke_OnSave(save, rocket);
                 __result = save;
             }
         }
@@ -170,6 +171,7 @@ namespace CustomSaveData
         [HarmonyPatch(typeof(WorldSave), nameof(WorldSave.TryLoad))]
         public static class WorldSave_TryLoad
         {
+            [SuppressMessage("ReSharper", "PossibleNullReferenceException")]
             public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 List<CodeInstruction> codes = instructions.ToList();
@@ -197,7 +199,7 @@ namespace CustomSaveData
                     {
                         if (JsonWrapper.TryLoadJson(child, out JToken json))
                         {
-                            save.customData.Add(child.Name, json);
+                            save.CustomData.Add(child.Name, json);
                         }
                     }
                 }
@@ -215,7 +217,7 @@ namespace CustomSaveData
             {
                 CustomWorldSave save = new CustomWorldSave(__result);
                 __result = save;
-                Main.WorldSaveHelper.Invoke_OnEmpty(save);
+                Entrypoint.WorldSaveHelper.Invoke_OnEmpty(save);
             }
         }
 
@@ -234,12 +236,14 @@ namespace CustomSaveData
                     path.Delete();
                 }
                 path.Create();
-                
-                CustomWorldSave save = worldSave as CustomWorldSave;
-                foreach (KeyValuePair<string, JToken> kvp in save.customData)
+
+                if (worldSave is CustomWorldSave save)
                 {
-                    IFile fullPath = path.GetFile(kvp.Key);
-                    JsonWrapper.SaveAsJson(fullPath, kvp.Value, false);
+                    foreach (KeyValuePair<string, JToken> kvp in save.CustomData)
+                    {
+                        IFile fullPath = path.GetFile(kvp.Key);
+                        JsonWrapper.SaveAsJson(fullPath, kvp.Value, false);
+                    }
                 }
             }
         }
@@ -252,7 +256,7 @@ namespace CustomSaveData
         {
             public static void Postfix(WorldSave save)
             {
-                Main.WorldSaveHelper.Invoke_OnLoad(save as CustomWorldSave);
+                Entrypoint.WorldSaveHelper.Invoke_OnLoad(save as CustomWorldSave);
             }
         }
 
@@ -263,7 +267,7 @@ namespace CustomSaveData
             {
                 CustomWorldSave cws = new CustomWorldSave(__result);
                 if (a is CustomWorldSave b)
-                    cws.customData = b.customData;
+                    cws.CustomData = b.CustomData;
                 __result = cws;
             }
         }
@@ -274,7 +278,7 @@ namespace CustomSaveData
             public static void Postfix(ref WorldSave __result)
             {
                 CustomWorldSave save = new CustomWorldSave(__result);
-                Main.WorldSaveHelper.Invoke_OnSave(save);
+                Entrypoint.WorldSaveHelper.Invoke_OnSave(save);
                 __result = save;
             }
         }

@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using JetBrains.Annotations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using UnityEngine;
-using SFS.World;
-using SFS.Parts;
 using SFS.Builds;
+using SFS.Parts;
+using SFS.World;
+using UnityEngine;
 
 namespace CustomSaveData
 {
@@ -15,11 +16,11 @@ namespace CustomSaveData
         /// <summary>
         /// The custom data of a <c>CustomBlueprint</c>. Do not access directly; use <c>CustomBlueprint.AddCustomData</c> and <c>CustomBlueprint.GetCustomData</c> instead.
         /// </summary>
-        [JsonProperty(Order = 1)]
-        internal Dictionary<string, JToken> customData = new Dictionary<string, JToken>();
+        [JsonProperty("customData", Order = 1)]
+        internal Dictionary<string, JToken> CustomData = new Dictionary<string, JToken>();
 
         [JsonConstructor]
-        public CustomBlueprint() : base() {}
+        public CustomBlueprint() {}
 
         public CustomBlueprint(Blueprint blueprint)
         {
@@ -33,19 +34,20 @@ namespace CustomSaveData
 
         public void AddCustomData(string id, object data)
         {
-            customData.Add(id, JToken.FromObject(data, Main.jsonSerializer));
+            CustomData.Add(id, JToken.FromObject(data, Entrypoint.JsonSerializer));
         }
 
         public void RemoveCustomData(string id)
         {
-            customData.Remove(id);
+            CustomData.Remove(id);
         }
 
-        public bool GetCustomData<D>(string id, out D data)
+        // ReSharper disable once OutParameterValueIsAlwaysDiscarded.Global
+        public bool GetCustomData<TD>(string id, out TD data)
         {
-            if (customData.TryGetValue(id, out JToken token))
+            if (CustomData.TryGetValue(id, out JToken token))
             {
-                if (token.ToObject<D>() is D typedData)
+                if (token.ToObject<TD>() is TD typedData)
                 {
                     data = typedData;
                     return true;
@@ -61,16 +63,19 @@ namespace CustomSaveData
         /// <summary>
         /// Called before a <c>CustomBlueprint</c> is saved. Can be used to add custom data to the <c>CustomBlueprint</c> before it is saved.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomBlueprint> OnSave;
 
         /// <summary>
         /// Called after <c>CustomBlueprint</c> is loaded. Can be used to load custom data from <c>CustomBlueprint</c>.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomBlueprint> OnLoad;
 
         /// <summary>
         /// Called when a <c>CustomBlueprint</c> is launched. Can be used to transfer custom data from a launched <c>CustomBlueprint</c> to its resulting <c>Rocket[]</c> and <c>Part[]</c> arrays.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomBlueprint, Rocket[], Part[]> OnLaunch;
 
         internal void Invoke_OnSave(CustomBlueprint blueprint)

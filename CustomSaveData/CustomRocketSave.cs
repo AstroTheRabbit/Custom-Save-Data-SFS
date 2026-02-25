@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using JetBrains.Annotations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using UnityEngine;
 using SFS.World;
+using UnityEngine;
 
 namespace CustomSaveData
 {
@@ -20,11 +21,12 @@ namespace CustomSaveData
         /// <summary>
         /// The custom data of a <c>CustomRocketSave</c>. Do not access directly; use <c>CustomRocketSave.AddCustomData</c> and <c>CustomRocketSave.GetCustomData</c> instead.
         /// </summary>
-        [JsonProperty(Order = 1)]
-        public Dictionary<string, JToken> customData = new Dictionary<string, JToken>();
+        [JsonProperty("customData", Order = 1)]
+        public Dictionary<string, JToken> CustomData = new Dictionary<string, JToken>();
 
         [JsonConstructor]
-        public CustomRocketSave() : base() {}
+        public CustomRocketSave()
+        {}
 
         public CustomRocketSave(RocketSave save)
         {
@@ -44,20 +46,21 @@ namespace CustomSaveData
 
         public void AddCustomData(string id, object data)
         {
-            customData.Add(id, JToken.FromObject(data, Main.jsonSerializer));
+            CustomData.Add(id, JToken.FromObject(data, Entrypoint.JsonSerializer));
         }
 
         public void RemoveCustomData(string id)
         {
-            customData.Remove(id);
+            CustomData.Remove(id);
         }
 
-        public bool GetCustomData<D>(string id, out D data)
+        // ReSharper disable once OutParameterValueIsAlwaysDiscarded.Global
+        public bool GetCustomData<TD>(string id, out TD data)
         {
-            if (customData.TryGetValue(id, out JToken token))
+            if (CustomData.TryGetValue(id, out JToken token))
             {
                 
-                if (token.ToObject<D>() is D typedData)
+                if (token.ToObject<TD>() is TD typedData)
                 {
                     data = typedData;
                     return true;
@@ -73,11 +76,13 @@ namespace CustomSaveData
         /// <summary>
         /// Called when a <c>WorldSave</c> is created. Can be used to tranfer custom data from each <c>Rocket</c> to its respective <c>CustomRocketSave</c>.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomRocketSave, Rocket> OnSave;
 
         /// <summary>
         /// Called when a <c>CustomRocketSave</c> is spawned into the world. Can be used to tranfer custom data from each <c>CustomRocketSave</c> to its respective <c>Rocket</c>.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomRocketSave, Rocket> OnLoad;
 
         internal void Invoke_OnSave(CustomRocketSave rocketSave, Rocket rocket)
