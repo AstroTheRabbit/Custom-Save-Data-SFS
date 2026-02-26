@@ -58,6 +58,41 @@ namespace CustomSaveData
         }
 
         /// <summary>
+        /// Converts example rocket blueprints into custom blueprints when they are loaded.
+        /// </summary>
+        [HarmonyPatch]
+        public static class BuildManager_OpenExampleRocketsMenu
+        {
+            public static MethodBase TargetMethod()
+            {
+                Type type = AccessTools.FirstInner(typeof(BuildManager), t => t.Name == "<>c__DisplayClass49_0");
+                return AccessTools.FirstMethod(type, m => m.Name == "<OpenExampleRocketsMenu>b__1");
+            }
+            
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                MethodInfo method = AccessTools.Method(typeof(JsonWrapper), nameof(JsonWrapper.FromJson)).MakeGenericMethod(typeof(Blueprint));
+                foreach (CodeInstruction code in instructions)
+                {
+                    yield return code;
+                    if (code.Calls(method))
+                    {
+                        yield return CodeInstruction.Call
+                        (
+                            typeof(BuildManager_OpenExampleRocketsMenu),
+                            nameof(Convert)
+                        );
+                    }
+                }
+            }
+
+            public static CustomBlueprint Convert(Blueprint blueprint)
+            {
+                return new CustomBlueprint(blueprint);
+            }
+        }
+
+        /// <summary>
         /// Invokes the blueprint helper's `OnLoad` event when a blueprint is loaded.
         /// </summary>
         [HarmonyPatch(typeof(BuildState), nameof(BuildState.LoadBlueprint))]
@@ -150,7 +185,7 @@ namespace CustomSaveData
         {
             public static MethodBase TargetMethod()
             {
-                // * This patch is specifically targetting `(Rocket rocket) => new RocketSave(rocket)` of `GameManager.CreateWorldSave`.
+                // * This patch is specifically targeting `(Rocket rocket) => new RocketSave(rocket)` of `GameManager.CreateWorldSave`.
                 // ? Patching a compiler-generated method: https://github.com/pardeike/Harmony/issues/536
                 Type type = AccessTools.FirstInner(typeof(GameManager), t => t.Name == "<>c");
                 return AccessTools.FirstMethod(type, m => m.Name.Contains("b__25_0"));
