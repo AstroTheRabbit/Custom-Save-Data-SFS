@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using JetBrains.Annotations;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SFS.World;
@@ -47,15 +48,18 @@ namespace CustomSaveData
         /// <summary>
         /// Called when an empty <c>CustomWorldSave</c> is created. This occurs when a new world's 'Persistent' save is first created, and can be used to initialise your custom data.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomWorldSave> OnEmpty;
         /// <summary>
         /// Called before a <c>CustomWorldSave</c> is saved. Can be used to add custom data to the <c>CustomWorldSave</c> before it is saved.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomWorldSave> OnSave;
 
         /// <summary>
         /// Called after <c>CustomWorldSave</c> is loaded. Can be used to load custom data from <c>CustomWorldSave</c>.
         /// </summary>
+        [UsedImplicitly]
         public event Action<CustomWorldSave> OnLoad;
 
         internal void Invoke_OnEmpty(CustomWorldSave worldSave)
