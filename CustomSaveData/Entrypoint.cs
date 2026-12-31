@@ -14,8 +14,8 @@ namespace CustomSaveData
         public override string ModNameID => "customsavedata";
         public override string DisplayName => "Custom Save Data";
         public override string Author => "Astro The Rabbit";
-        public override string MinimumGameVersionNecessary => "1.6.00.16";
-        public override string ModVersion => "1.4";
+        public override string MinimumGameVersionNecessary => "1.6.00.24";
+        public override string ModVersion => "1.5";
         public override string Description => "A helper mod for saving and loading custom data to blueprints, rockets, and world saves.";
 
         public Dictionary<string, FilePath> UpdatableFiles => new Dictionary<string, FilePath>

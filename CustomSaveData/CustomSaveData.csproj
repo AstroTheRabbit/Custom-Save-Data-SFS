@@ -2,17 +2,17 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <TargetFramework>net4.8</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="../../Other Files/Game Dependencies/*">
-      <HintPath>../../Other Files/Game Dependencies/*.dll</HintPath>
+    <Reference Include="../../Other Files/Dependencies/*">
+      <HintPath>../../Other Files/Dependencies/*.dll</HintPath>
       <!-- `<Private>false</Private>` stops the DLLs from being copied to the output directory when the mod is compiled -->
       <Private>false</Private>
     </Reference>
     <Reference Include="UITools">
-      <HintPath>../../Other Files/Mods Folder/UITools/UITools.dll</HintPath>
+      <HintPath>../../Other Files/Mods/UITools/UITools.dll</HintPath>
       <Private>false</Private>
     </Reference>
 
